@@ -1,14 +1,19 @@
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmt=n=>{n=Math.round(+n||0);return (n<0?'-':'')+'₹'+Math.abs(n).toLocaleString('en-IN')};
+const CURS=[['INR','₹ Indian rupee','en-IN'],['USD','$ US dollar','en-US'],['EUR','€ Euro','en-IE'],['GBP','£ British pound','en-GB'],['AED','AED Dirham','en-AE'],['SAR','SAR Riyal','en-SA'],['SGD','S$ Singapore dollar','en-SG'],['AUD','A$ Australian dollar','en-AU'],['CAD','C$ Canadian dollar','en-CA'],['JPY','¥ Japanese yen','en-US']];
+const curCode=()=>{try{return items.get('cfg').currency||'INR'}catch(e){return 'INR'}};
+const curLoc=()=>(CURS.find(c=>c[0]===curCode())||CURS[0])[2];
+const nf=()=>new Intl.NumberFormat(curLoc(),{style:'currency',currency:curCode(),currencyDisplay:'narrowSymbol',maximumFractionDigits:0});
+const cs=()=>{const p=nf().formatToParts(0).find(x=>x.type==='currency');return p?p.value:''};
+const fmt=n=>{n=Math.round(+n||0);return (n<0?'-':'')+nf().format(Math.abs(n))};
 const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const PAL=['#257de0','#f47230','#00b894','#f2a600','#ee7fac','#008a17','#6a4ce2','#ec4647'];
 const pad=n=>String(n).padStart(2,'0');
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 const mlabel=m=>MN[+m.slice(5,7)-1]+' '+m.slice(0,4);
 const nid=p=>p+'_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
-const DEF={theme:'auto',accent:'blue',places:['Bank savings','Fixed deposit','Mutual fund app','PPF / EPF','Cash and wallet'],cats:['Rent','Food','Travel','Shopping','Bills','Other'],rules:[]};
+const DEF={currency:'INR',theme:'auto',accent:'blue',places:['Bank savings','Fixed deposit','Mutual fund app','PPF / EPF','Cash and wallet'],cats:['Rent','Food','Travel','Shopping','Bills','Other'],rules:[]};
 const HT=['Stock','Mutual fund','EPF','PPF','Fixed deposit','Gold','Other'];
 
 const items=new Map();
@@ -153,7 +158,7 @@ function vGoals(){
   const places=[...new Set([...c.places,...gs.flatMap(g=>Object.keys(gplaces(g.id)))])];
   const colTot=places.map(p=>gs.reduce((a,g)=>a+(gplaces(g.id)[p]||0),0));
   const tbl=gs.length?`<div style="overflow-x:auto;margin-top:10px"><table style="min-width:520px"><caption class="sub" style="text-align:left;padding-bottom:6px">Each row is a goal, each column is a bank, app or account.</caption><thead><tr><th>Goal</th>${places.map(p=>`<th>${esc(p)}</th>`).join('')}<th>Total</th></tr></thead><tbody>${gs.map(g=>{const gp=gplaces(g.id);return `<tr><td style="font-weight:500">${esc(g.name)}</td>${places.map(p=>`<td>${gp[p]?fmt(gp[p]):'-'}</td>`).join('')}<td style="font-weight:600">${fmt(gsaved(g.id))}</td></tr>`}).join('')}<tr><td style="font-weight:600;border:0">Total</td>${colTot.map(v=>`<td style="font-weight:600;border:0">${fmt(v)}</td>`).join('')}<td style="font-weight:600;border:0">${fmt(goalsTotal())}</td></tr></tbody></table></div>`:'';
-  return `<div class="hdr" style="margin-bottom:14px"><div class="sub">Savings buckets and where each one is held.</div><button class="btn pri" type="button" data-act="newgoal">+ New goal</button></div>
+  return `<div class="hdr" style="margin-bottom:14px"><div class="sub">What you are saving for, and where each goal\'s money sits.</div><button class="btn pri" type="button" data-act="newgoal">+ New goal</button></div>
   <div class="row">${tile('Total in goals',fmt(goalsTotal()),gs.length+' goals','gr')}${tile('Left over, not in a goal yet',fmt(Math.max(un,0)),un>0?'<button class="btn sm" type="button" data-act="gosplit">Split it with auto-split</button>':'All of your leftover money is assigned')}</div>
   ${gs.length?`<div class="row" style="margin-top:16px">${cards}</div>
   <div class="card" style="margin-top:16px"><h2>Where each goal is held</h2>${stack(places.map((p,i)=>({n:p,v:colTot[i],c:PAL[i%PAL.length]})))}${tbl}</div>`:'<div class="card empty" style="margin-top:16px">Make your first goal, such as an emergency fund or a trip. You can enter what you have already saved and where it is kept.</div>'}`;
@@ -175,7 +180,7 @@ function vSplit(){
   <button class="btn sm" type="button" data-act="rup" data-i="${i}" aria-label="Move up"${i?'':' disabled'}>↑</button><button class="btn sm" type="button" data-act="rdn" data-i="${i}" aria-label="Move down"${i<c.rules.length-1?'':' disabled'}>↓</button><button class="btn sm danger" type="button" data-act="rdel" data-i="${i}" aria-label="Remove rule">Remove</button></div>`}).join('');
   return `<div class="sub" style="margin-bottom:14px">Rules fill goal 1 first, then 2, and so on. A goal that reaches its target passes the extra to the next one.</div>
   <div class="card"><div class="hdr"><h2>Rules, in order</h2>${free.length?`<button class="btn" type="button" data-act="addrule">+ Add rule</button>`:''}</div>${rows||`<div class="empty">${gs.length?'No rules yet. Add one for each goal.':'Create a goal on the Goals tab first.'}</div>`}</div>
-  <div class="card" style="margin-top:16px"><h2>Try a split</h2><label class="sub" for="samt" style="display:block;margin-top:10px">Amount to split (₹)</label><input id="samt" type="number" inputmode="decimal" min="0" value="${esc(S.splitAmt)}" style="width:100%;max-width:240px;min-height:44px;margin:4px 0 14px;border-radius:10px;border:1px solid var(--btn);background:var(--bg);padding:0 10px"><div id="prev">${splitPreview()}</div></div>`;
+  <div class="card" style="margin-top:16px"><h2>Try a split</h2><label class="sub" for="samt" style="display:block;margin-top:10px">Amount to split (${cs()})</label><input id="samt" type="number" inputmode="decimal" min="0" value="${esc(S.splitAmt)}" style="width:100%;max-width:240px;min-height:44px;margin:4px 0 14px;border-radius:10px;border:1px solid var(--btn);background:var(--bg);padding:0 10px"><div id="prev">${splitPreview()}</div></div>`;
 }
 
 function vWealth(){
@@ -198,7 +203,7 @@ function vWealth(){
 
 const ICONS={home:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',compare:'<path d="M5 21V10M12 21V4M19 21v-8"/>',goals:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',split:'<path d="M12 3v7M12 10l-6 7M12 10l6 7M6 17v4M18 17v4"/>',wealth:'<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>'};
 const ico=k=>`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k]}</svg>`;
-const TITLES={home:'Overview',compare:'Compare months',goals:'Savings goals',split:'Auto-split',wealth:'Investments and net worth'};
+const TITLES={home:'Overview',compare:'Compare months',goals:'Goals',split:'Auto-split',wealth:'Holdings and net worth'};
 const THEMES=[['auto','Match system'],['light','Light'],['sand','Sand'],['ocean','Ocean'],['dark','Dark'],['midnight','Midnight'],['forest','Forest']];
 const ACCENTS=[['blue','#2563EB'],['teal','#0F766E'],['violet','#7C3AED'],['rose','#E11D48'],['amber','#B45309']];
 function applyTheme(){
@@ -210,7 +215,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme)
 function render(){
   applyTheme();
   const V=Object.keys(TITLES);
-  $('#nav').innerHTML=V.map(k=>`<button type="button" class="navbtn" data-act="view" data-v="${k}"${S.view===k?' aria-current="page"':''}>${ico(k)}<span>${k==='home'?'Home':k==='compare'?'Compare':k==='goals'?'Goals':k==='split'?'Auto-split':'Investments'}</span></button>`).join('');
+  $('#nav').innerHTML=V.map(k=>`<button type="button" class="navbtn" data-act="view" data-v="${k}"${S.view===k?' aria-current="page"':''}>${ico(k)}<span>${k==='home'?'Home':k==='compare'?'Compare':k==='goals'?'Goals':k==='split'?'Auto-split':'Holdings'}</span></button>`).join('');
   $('#title').textContent=TITLES[S.view];
   const f={home:vHome,compare:vCompare,goals:vGoals,split:vSplit,wealth:vWealth}[S.view];
   const fe=document.activeElement;
@@ -225,48 +230,56 @@ function modal(title,body,onSubmit,okText){
   const i=$('#mf input,#mf select');if(i)i.focus();
 }
 const closeModal=()=>{$('#modal').innerHTML=''};
+const newable=(name,list,sel)=>`<select name="${name}" data-newable>${opts(list,sel)}<option value="__new__">+ Add new…</option></select><input name="${name}_new" class="field" maxlength="30" placeholder="Type the new name" style="display:none" aria-label="New name">`;
+async function resolveNew(f,name,key){
+  let v=f[name];if(v!=='__new__')return v;
+  v=(f[name+'_new']||'').trim();if(!v)return null;
+  const c=cfg();if(!c[key].includes(v))await put(Object.assign({},c,{id:'cfg',t:'cfg',[key]:[...c[key],v]}));
+  return v;
+}
 const opts=(a,sel)=>a.map(x=>`<option${x===sel?' selected':''}>${esc(x)}</option>`).join('');
 const num=v=>{const n=parseFloat(String(v).replace(/,/g,''));return isFinite(n)?n:NaN};
 
 function addTx(){
   const c=cfg();
   modal('Add an entry',`<label>Type<select name="kind" id="kk"><option value="spend">Spending</option><option value="income">Income</option></select></label>
-  <label>Amount (₹)<input name="amt" type="number" inputmode="decimal" min="0" step="any" required></label>
-  <label id="catl">Category<select name="cat">${opts(c.cats)}</select></label>
+  <label>Amount (${cs()})<input name="amt" type="number" inputmode="decimal" min="0" step="any" required></label>
+  <label id="catl">Category${newable('cat',c.cats)}</label>
   <label>Date<input name="date" type="date" value="${today()}" required></label>
   <label>Note (optional)<input name="note" maxlength="80"></label>`,
   async f=>{const a=num(f.amt);if(!(a>0))return 'Enter an amount above zero.';if(!f.date)return 'Pick a date.';
-    await put({id:nid('tx'),t:'tx',kind:f.kind,amt:a,cat:f.kind==='spend'?f.cat:'',date:f.date,note:f.note||''});
+    const cat=f.kind==='spend'?await resolveNew(f,'cat','cats'):'';if(f.kind==='spend'&&!cat)return 'Type a name for the new category.';
+    await put({id:nid('tx'),t:'tx',kind:f.kind,amt:a,cat:cat,date:f.date,note:f.note||''});
     S.m=f.date.slice(0,7);},'Add');
   $('#kk').addEventListener('change',e=>{$('#catl').style.display=e.target.value==='spend'?'':'none'});
 }
 function goalForm(g){
   const c=cfg();
   modal(g?'Edit goal':'New goal',`<label>Name<input name="name" maxlength="40" required value="${esc(g&&g.name)}"></label>
-  <label>Target (₹), optional<input name="target" type="number" inputmode="decimal" min="0" step="any" value="${g&&g.target||''}"></label>
+  <label>Target (${cs()}), optional<input name="target" type="number" inputmode="decimal" min="0" step="any" value="${g&&g.target||''}"></label>
   <label>Finish by, optional<input name="deadline" type="month" value="${esc(g&&g.deadline)}"></label>
-  ${g?'':`<label>Already saved (₹)<input name="start" type="number" inputmode="decimal" min="0" step="any" value="0"></label><label>Held in<select name="place">${opts(c.places)}</select></label>`}`,
-  async f=>{if(!f.name.trim())return 'Give the goal a name.';const t=f.target?num(f.target):0;if(f.target&&!(t>=0))return 'Target must be a number.';
+  ${g?'':`<label>Already saved (${cs()})<input name="start" type="number" inputmode="decimal" min="0" step="any" value="0"></label><label>Held in${newable('place',c.places)}</label>`}`,
+  async f=>{if(!f.name.trim())return 'Give the goal a name.';let pl=f.place;if(!g&&num(f.start)>0){pl=await resolveNew(f,'place','places');if(!pl)return 'Type a name for the new place.'}const t=f.target?num(f.target):0;if(f.target&&!(t>=0))return 'Target must be a number.';
     const id=g?g.id:nid('goal');await put(Object.assign({},g||{},{id,t:'goal',name:f.name.trim(),target:t||0,deadline:f.deadline||''}));
-    const s=num(f.start);if(!g&&s>0)await put({id:nid('tx'),t:'tx',kind:'save',goalId:id,amt:s,place:f.place,date:today(),opening:true,note:'Starting amount'});});
+    const s=num(f.start);if(!g&&s>0)await put({id:nid('tx'),t:'tx',kind:'save',goalId:id,amt:s,place:pl,date:today(),opening:true,note:'Starting amount'});});
 }
 function moneyForm(id){
   const g=items.get(id),c=cfg();
   modal('Money in '+g.name,`<label>Action<select name="dir"><option value="in">Add money</option><option value="out">Take money out</option></select></label>
-  <label>Amount (₹)<input name="amt" type="number" inputmode="decimal" min="0" step="any" required></label>
-  <label>Held in<select name="place">${opts(c.places)}</select></label><label>Date<input name="date" type="date" value="${today()}" required></label>
+  <label>Amount (${cs()})<input name="amt" type="number" inputmode="decimal" min="0" step="any" required></label>
+  <label>Held in${newable('place',c.places)}</label><label>Date<input name="date" type="date" value="${today()}" required></label>
   <p class="sub" style="margin:10px 0 0">Taking money out only lowers this goal. Log the spending separately if you want it counted as spending.</p>`,
-  async f=>{const a=num(f.amt);if(!(a>0))return 'Enter an amount above zero.';
-    await put({id:nid('tx'),t:'tx',kind:'save',goalId:id,amt:f.dir==='out'?-a:a,place:f.place,date:f.date,out:f.dir==='out'||undefined,note:f.dir==='out'?'Taken out':'Added'});},'Save');
+  async f=>{const a=num(f.amt);if(!(a>0))return 'Enter an amount above zero.';const pl=await resolveNew(f,'place','places');if(!pl)return 'Type a name for the new place.';
+    await put({id:nid('tx'),t:'tx',kind:'save',goalId:id,amt:f.dir==='out'?-a:a,place:pl,date:f.date,out:f.dir==='out'||undefined,note:f.dir==='out'?'Taken out':'Added'});},'Save');
 }
 function holdForm(h,upd){
-  if(upd)return modal('Update '+h.name,`<label>Current value (₹)<input name="value" type="number" inputmode="decimal" min="0" step="any" required value="${h.value}"></label>${h.invested?`<label>Amount invested (₹)<input name="invested" type="number" inputmode="decimal" min="0" step="any" value="${h.invested}"></label>`:''}`,
+  if(upd)return modal('Update '+h.name,`<label>Current value (${cs()})<input name="value" type="number" inputmode="decimal" min="0" step="any" required value="${h.value}"></label>${h.invested?`<label>Amount invested (${cs()})<input name="invested" type="number" inputmode="decimal" min="0" step="any" value="${h.invested}"></label>`:''}`,
     async f=>{const v=num(f.value);if(!(v>=0))return 'Enter the current value.';const hist=(h.hist||[]).filter(e=>e.d!==today());hist.push({d:today(),v});
       await put(Object.assign({},h,{value:v,invested:f.invested!=null?(num(f.invested)||0):h.invested,hist:hist.slice(-60)}));});
   modal('Add a holding',`<label>Name<input name="name" maxlength="40" required placeholder="For example, Reliance shares or EPF"></label>
   <label>Type<select name="type">${opts(HT)}</select></label>
-  <label>Current value (₹)<input name="value" type="number" inputmode="decimal" min="0" step="any" required></label>
-  <label>Amount invested (₹), optional<input name="invested" type="number" inputmode="decimal" min="0" step="any"></label>`,
+  <label>Current value (${cs()})<input name="value" type="number" inputmode="decimal" min="0" step="any" required></label>
+  <label>Amount invested (${cs()}), optional<input name="invested" type="number" inputmode="decimal" min="0" step="any"></label>`,
   async f=>{const v=num(f.value);if(!f.name.trim())return 'Give it a name.';if(!(v>=0))return 'Enter the current value.';
     await put({id:nid('hold'),t:'hold',name:f.name.trim(),type:f.type,value:v,invested:num(f.invested)||0,hist:[{d:today(),v}]});});
 }
@@ -274,24 +287,37 @@ function ruleForm(){
   const c=cfg(),free=all('goal').filter(g=>!c.rules.some(r=>r.goalId===g.id));
   modal('Add a rule',`<label>Goal<select name="g">${free.map(g=>`<option value="${esc(g.id)}">${esc(g.name)}</option>`).join('')}</select></label>
   <label>Rule<select name="type"><option value="fixed">Fixed amount</option><option value="rest">Everything left</option></select></label>
-  <label>Amount (₹), for fixed<input name="amt" type="number" inputmode="decimal" min="0" step="any"></label>
-  <label>Held in<select name="place">${opts(c.places)}</select></label>`,
-  async f=>{if(f.type==='fixed'&&!(num(f.amt)>0))return 'Enter an amount for a fixed rule.';
-    await put(Object.assign({},items.get('cfg')||{},DEF,{id:'cfg',t:'cfg',rules:[...c.rules,{goalId:f.g,type:f.type,amt:num(f.amt)||0,place:f.place}]}));});
+  <label>Amount (${cs()}), for fixed<input name="amt" type="number" inputmode="decimal" min="0" step="any"></label>
+  <label>Held in${newable('place',c.places)}</label>`,
+  async f=>{if(f.type==='fixed'&&!(num(f.amt)>0))return 'Enter an amount for a fixed rule.';const pl=await resolveNew(f,'place','places');if(!pl)return 'Type a name for the new place.';
+    const c2=cfg();await put(Object.assign({},c2,{id:'cfg',t:'cfg',rules:[...c2.rules,{goalId:f.g,type:f.type,amt:num(f.amt)||0,place:pl}]}));});
 }
 async function setRules(rules){const c=cfg();await put(Object.assign({},c,{id:'cfg',t:'cfg',rules}))}
+const lrow=v=>`<div class="lrow"><input class="field" value="${esc(v)}" data-old="${esc(v)}" maxlength="30" aria-label="Name"><button type="button" class="btn sm danger" data-act="delrow">Remove</button></div>`;
+const editor=(id,title,arr,add)=>`<div class="sub" style="margin-top:14px">${title}</div><div id="${id}">${arr.map(lrow).join('')}</div><button class="btn sm" type="button" data-act="addrow" data-for="${id}" style="margin-top:8px">+ ${add}</button>`;
+const rowsOf=sel=>[...document.querySelectorAll(sel+' .lrow input')].map(i=>({old:i.dataset.old||'',nw:i.value.trim()}));
+function readList(rs){const list=[],ren={};for(const r of rs){if(!r.nw||list.includes(r.nw))continue;list.push(r.nw);if(r.old&&r.old!==r.nw)ren[r.old]=r.nw}return {list,ren}}
 function settings(){
   const c=cfg();
-  modal('Settings and backup',`<div class="sub" style="margin-top:12px">Theme</div>
+  modal('Settings and backup',`<label style="display:block;margin-top:12px">Currency<select name="currency">${CURS.map(([k,n])=>`<option value="${k}"${c.currency===k?' selected':''}>${n}</option>`).join('')}</select></label>
+  <div class="sub" style="margin-top:4px">Changes the symbol only. Your numbers are not converted.</div>
+  <div class="sub" style="margin-top:12px">Theme</div>
   <div class="themes" role="group" aria-label="Theme">${THEMES.map(([k,n])=>`<button type="button" class="swatch" data-act="theme" data-v="${k}" aria-pressed="${c.theme===k}"><i data-t="${k}"></i>${n}</button>`).join('')}</div>
   <div class="sub" style="margin-top:12px">Accent colour</div>
   <div class="chips" style="margin-top:6px" role="group" aria-label="Accent colour">${ACCENTS.map(([k,h])=>`<button type="button" class="acc" data-act="accent" data-v="${k}" aria-pressed="${c.accent===k}" aria-label="${k}" style="background:${h}"></button>`).join('')}</div>
-  <label>Places where money is held (comma separated)<textarea name="places" rows="2">${esc(c.places.join(', '))}</textarea></label>
-  <label>Spending categories (comma separated)<textarea name="cats" rows="2">${esc(c.cats.join(', '))}</textarea></label>
-  <div class="sub" style="margin-top:14px">Backup. Your data lives in one file on this computer. Save a copy now and then, and restore it on a new computer.</div>
-  <div class="chips" style="margin-top:8px"><button class="btn sm" type="button" data-act="dl">Back up now</button><button class="btn sm" type="button" data-act="import">Restore from backup</button>${bridge?'<button class="btn sm" type="button" data-act="folder">Show data file</button>':''}</div>`,
-  async f=>{const p=f.places.split(',').map(s=>s.trim()).filter(Boolean),k=f.cats.split(',').map(s=>s.trim()).filter(Boolean);if(!p.length||!k.length)return 'Keep at least one place and one category.';
-    await put(Object.assign({},cfg(),{id:'cfg',t:'cfg',places:[...new Set(p)],cats:[...new Set(k)]}));});
+  ${editor('ed-cats','Spending categories',c.cats,'Add category')}
+  ${editor('ed-places','Places where money is held (bank, app, account)',c.places,'Add place')}
+  <div class="sub" style="margin-top:6px">Renaming a name also updates your past entries. Removing one keeps past entries as they are.</div>
+  <div class="sub" style="margin-top:16px">Backup. Your data lives in one file on this computer. Save a copy now and then, and restore it on a new computer.</div>
+  <div class="chips" style="margin-top:8px"><button class="btn sm" type="button" data-act="dl">Back up now</button><button class="btn sm" type="button" data-act="import">Restore from backup</button>${bridge?'<button class="btn sm" type="button" data-act="folder">Show data file</button>':''}</div>
+  <div class="sub" style="margin-top:16px">Money Tracker. MIT licence. Copyright 2026 Shamshad Shaik.</div>`,
+  async f=>{
+    const C=readList(rowsOf('#ed-cats')),P=readList(rowsOf('#ed-places'));
+    if(!C.list.length||!P.list.length)return 'Keep at least one category and one place.';
+    for(const x of txs()){const y=Object.assign({},x);let ch=false;if(x.cat&&C.ren[x.cat]){y.cat=C.ren[x.cat];ch=true}if(x.place&&P.ren[x.place]){y.place=P.ren[x.place];ch=true}if(ch)items.set(y.id,y)}
+    const c2=cfg(),rules=c2.rules.map(r=>P.ren[r.place]?Object.assign({},r,{place:P.ren[r.place]}):r);
+    await put(Object.assign({},c2,{id:'cfg',t:'cfg',cats:C.list,places:P.list,rules,currency:f.currency||c2.currency}));
+  },'Save');
 }
 const backupDoc=snapshot;
 function doImport(){
@@ -329,6 +355,8 @@ const A={
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([snapshot()],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();a.remove();setStat('Backup downloaded');
   },
   folder:()=>bridge&&bridge.showDataFile(),
+  addrow:d=>{const box=document.getElementById(d.for);box.insertAdjacentHTML('beforeend',lrow(''));box.lastElementChild.querySelector('input').focus()},
+  delrow:(d,b)=>{b.closest('.lrow').remove()},
   theme:async d=>{await put(Object.assign({},cfg(),{id:'cfg',t:'cfg',theme:d.v}));document.querySelectorAll('[data-act=theme]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===d.v))},
   accent:async d=>{await put(Object.assign({},cfg(),{id:'cfg',t:'cfg',accent:d.v}));document.querySelectorAll('[data-act=accent]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===d.v))}
 };
@@ -343,7 +371,8 @@ A.deltx=(d=>ask('Delete this entry?',()=>rm(d.id)));
 A.delhold=(d=>ask('Delete this holding?',()=>rm(d.id)));
 A.delgoal=(d=>ask('Delete this goal and its money history?',async()=>{for(const x of txs())if(x.goalId===d.id)await rm(x.id);await setRules(cfg().rules.filter(r=>r.goalId!==d.id));await rm(d.id)}));
 
-document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&A[b.dataset.act]){e.preventDefault();A[b.dataset.act](b.dataset)}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&A[b.dataset.act]){e.preventDefault();A[b.dataset.act](b.dataset,b)}});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&'newable' in t.dataset){const n=t.nextElementSibling;n.style.display=t.value==='__new__'?'':'none';if(t.value==='__new__')n.focus()}});
 document.addEventListener('change',async e=>{
   const t=e.target;if(!t.dataset||!t.dataset.chg)return;
   const r=cfg().rules.map(x=>Object.assign({},x)),i=+t.dataset.i,k=t.dataset.chg;

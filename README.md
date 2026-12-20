@@ -75,4 +75,4 @@ Contributions are welcome. Please do not commit personal data: `.gitignore` alre
 
 ## Licence
 
-MIT
+MIT. Copyright (c) 2026 Shamshad Shaik. See the `LICENSE` file.

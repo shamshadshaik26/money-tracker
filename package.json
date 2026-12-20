@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "A private desktop app to track spending, savings goals and investments in rupees. Data stays on your computer.",
   "main": "main.js",
-  "author": "Your name",
+  "author": "Shamshad Shaik",
   "license": "MIT",
   "scripts": {
     "start": "electron .",
