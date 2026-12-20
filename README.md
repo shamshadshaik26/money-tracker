@@ -51,7 +51,16 @@ Updating is the same: download the newer file and install it over the old one. Y
 - **Your own lists:** add, rename and remove spending categories and places (Settings).
 - **Themes:** Light, Sand, Ocean, Mint, Dark, Midnight, Forest, or match your system, plus six accent colours including green.
 
-It tracks only. It does not connect to banks or brokers, and it does not move money.
+## What it does not do
+
+Money Tracker only records numbers that you type in yourself.
+
+- It does **not** connect to your bank accounts, cards, or investment apps (brokers, mutual fund apps, PF portals).
+- It does **not** ask for any login, account number, card number or password. Please do not type them into the app.
+- It does **not** deduct, move, send or invest any money. "Auto-split" only divides the figures inside the tracker.
+- It does **not** send your data anywhere. There is no account, no cloud and no tracking, and the app makes no network requests. Your data is one file on your computer.
+
+Because nothing is connected, the balances in the app are only as accurate as what you enter.
 
 ## Where your data is
 
@@ -115,3 +124,4 @@ Contributions are welcome. Please do not commit personal data: `.gitignore` alre
 ## Licence
 
 MIT. Copyright (c) 2026 Shamshad Shaik. See the `LICENSE` file.
+ 
