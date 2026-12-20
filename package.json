@@ -1,5 +1,5 @@
 {
-  "name": "my-money-tracker",
+  "name": "money-tracker",
   "version": "1.0.0",
   "description": "A private desktop app to track spending, savings goals and investments in rupees. Data stays on your computer.",
   "main": "main.js",
@@ -17,8 +17,8 @@
     "electron-builder": "^25.0.0"
   },
   "build": {
-    "appId": "com.example.mymoney",
-    "productName": "My Money",
+    "appId": "com.example.moneytracker",
+    "productName": "Money Tracker",
     "files": [
       "main.js",
       "preload.js",

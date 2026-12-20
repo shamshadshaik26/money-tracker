@@ -3,6 +3,9 @@ const { app, BrowserWindow, ipcMain, dialog, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
+// Fixed data folder, the same in development and in the installed app.
+app.setPath('userData', path.join(app.getPath('appData'), 'money-tracker'));
+
 const MAX_BYTES = 50 * 1024 * 1024;
 const dataFile = () => path.join(app.getPath('userData'), 'money-data.json');
 const backupDir = () => path.join(app.getPath('userData'), 'auto-backups');
@@ -32,7 +35,7 @@ function createWindow() {
     height: 860,
     minWidth: 380,
     minHeight: 560,
-    title: 'My Money',
+    title: 'Money Tracker',
     backgroundColor: '#F4F5F7',
     autoHideMenuBar: true,
     webPreferences: {

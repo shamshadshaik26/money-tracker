@@ -1,4 +1,4 @@
-# My Money
+# Money Tracker
 
 A private desktop app for tracking money in rupees. Nothing is sent anywhere: your data is one file on your computer.
 
@@ -31,7 +31,7 @@ npm install
 npm run dist     # DMGs for Apple Silicon and Intel, in dist/
 ```
 
-Or let GitHub build it. Push the contents of this folder to a repository (package.json must be at the repository root), then either run the **Build My Money DMG** workflow from the Actions tab, or push a version tag:
+Or let GitHub build it. Push the contents of this folder to a repository (package.json must be at the repository root), then either run the **Build Money Tracker DMG** workflow from the Actions tab, or push a version tag:
 
 ```bash
 git tag v1.0.0
@@ -49,9 +49,9 @@ One file, `money-data.json`, in the app's user-data folder:
 
 | System | Folder |
 | --- | --- |
-| Windows | `%APPDATA%\my-money-tracker` |
-| macOS | `~/Library/Application Support/my-money-tracker` |
-| Linux | `~/.config/my-money-tracker` |
+| Windows | `%APPDATA%\money-tracker` |
+| macOS | `~/Library/Application Support/money-tracker` |
+| Linux | `~/.config/money-tracker` |
 
 The app also keeps a copy per day for the last 14 days in `auto-backups/` next to it.
 Settings has **Show data file** to open the folder.

@@ -18,12 +18,12 @@ const cfg=()=>Object.assign({},DEF,items.get('cfg')||{});
 const catColor=c=>{const i=cfg().cats.indexOf(c);return PAL[(i<0?cfg().cats.length:i)%PAL.length]};
 
 function setStat(t){const e=$('#stat');if(e)e.textContent=t}
-const api=window.api||null;
+const bridge=window.api||null;
 let saveT=null,blocked=false;
 function snapshot(){return JSON.stringify({app:'money-tracker',v:1,items:[...items.values()]})}
 async function persistNow(){
   clearTimeout(saveT);saveT=null;if(blocked)return;
-  try{if(api)await api.save(snapshot());else localStorage.setItem('money-tracker',snapshot());setStat(api?'Saved on this computer':'Saved in this browser')}
+  try{if(bridge)await bridge.save(snapshot());else localStorage.setItem('money-tracker',snapshot());setStat(bridge?'Saved on this computer':'Saved in this browser')}
   catch(e){setStat('Could not save, try again')}
 }
 function schedule(){setStat('Saving…');clearTimeout(saveT);saveT=setTimeout(persistNow,250)}
@@ -289,7 +289,7 @@ function settings(){
   <label>Places where money is held (comma separated)<textarea name="places" rows="2">${esc(c.places.join(', '))}</textarea></label>
   <label>Spending categories (comma separated)<textarea name="cats" rows="2">${esc(c.cats.join(', '))}</textarea></label>
   <div class="sub" style="margin-top:14px">Backup. Your data lives in one file on this computer. Save a copy now and then, and restore it on a new computer.</div>
-  <div class="chips" style="margin-top:8px"><button class="btn sm" type="button" data-act="dl">Back up now</button><button class="btn sm" type="button" data-act="import">Restore from backup</button>${api?'<button class="btn sm" type="button" data-act="folder">Show data file</button>':''}</div>`,
+  <div class="chips" style="margin-top:8px"><button class="btn sm" type="button" data-act="dl">Back up now</button><button class="btn sm" type="button" data-act="import">Restore from backup</button>${bridge?'<button class="btn sm" type="button" data-act="folder">Show data file</button>':''}</div>`,
   async f=>{const p=f.places.split(',').map(s=>s.trim()).filter(Boolean),k=f.cats.split(',').map(s=>s.trim()).filter(Boolean);if(!p.length||!k.length)return 'Keep at least one place and one category.';
     await put(Object.assign({},cfg(),{id:'cfg',t:'cfg',places:[...new Set(p)],cats:[...new Set(k)]}));});
 }
@@ -325,10 +325,10 @@ const A={
   newhold:()=>holdForm(),updhold:d=>holdForm(items.get(d.id),true),
   dl:async()=>{
     const name='money-backup-'+today()+'.json';
-    if(api){const p=await api.exportBackup(snapshot(),name);setStat(p?'Backup saved':'Backup cancelled');return}
+    if(bridge){const p=await bridge.exportBackup(snapshot(),name);setStat(p?'Backup saved':'Backup cancelled');return}
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([snapshot()],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();a.remove();setStat('Backup downloaded');
   },
-  folder:()=>api&&api.showDataFile(),
+  folder:()=>bridge&&bridge.showDataFile(),
   theme:async d=>{await put(Object.assign({},cfg(),{id:'cfg',t:'cfg',theme:d.v}));document.querySelectorAll('[data-act=theme]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===d.v))},
   accent:async d=>{await put(Object.assign({},cfg(),{id:'cfg',t:'cfg',accent:d.v}));document.querySelectorAll('[data-act=accent]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===d.v))}
 };
@@ -355,8 +355,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
 /* ---------- start ---------- */
 (async()=>{
   let txt=null;
-  try{txt=api?await api.load():localStorage.getItem('money-tracker')}catch(e){}
+  try{txt=bridge?await bridge.load():localStorage.getItem('money-tracker')}catch(e){}
   if(txt){try{const d=JSON.parse(txt);(d.items||[]).forEach(o=>{if(o&&o.id)items.set(o.id,o)})}catch(e){blocked=true;setStat('Data file unreadable: restore a backup')}}
   render();
-  if(!blocked)setStat(api?'Saved on this computer':'Saved in this browser');
+  if(!blocked)setStat(bridge?'Saved on this computer':'Saved in this browser');
 })();
