@@ -204,8 +204,8 @@ function vWealth(){
 const ICONS={home:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',compare:'<path d="M5 21V10M12 21V4M19 21v-8"/>',goals:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',split:'<path d="M12 3v7M12 10l-6 7M12 10l6 7M6 17v4M18 17v4"/>',wealth:'<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>'};
 const ico=k=>`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k]}</svg>`;
 const TITLES={home:'Overview',compare:'Compare months',goals:'Goals',split:'Auto-split',wealth:'Holdings and net worth'};
-const THEMES=[['auto','Match system'],['light','Light'],['sand','Sand'],['ocean','Ocean'],['dark','Dark'],['midnight','Midnight'],['forest','Forest']];
-const ACCENTS=[['blue','#2563EB'],['teal','#0F766E'],['violet','#7C3AED'],['rose','#E11D48'],['amber','#B45309']];
+const THEMES=[['auto','Match system'],['light','Light'],['sand','Sand'],['ocean','Ocean'],['mint','Mint'],['dark','Dark'],['midnight','Midnight'],['forest','Forest']];
+const ACCENTS=[['blue','#2563EB'],['teal','#0F766E'],['violet','#7C3AED'],['rose','#E11D48'],['amber','#B45309'],['green','#15803D']];
 function applyTheme(){
   const c=cfg();let t=c.theme;
   if(t==='auto')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';

@@ -1,7 +1,7 @@
 {
   "name": "money-tracker",
   "version": "1.0.0",
-  "description": "A private desktop app to track spending, savings goals and investments in rupees. Data stays on your computer.",
+  "description": "A private desktop app to track spending, savings goals and holdings. Data stays on your computer.",
   "main": "main.js",
   "author": "Shamshad Shaik",
   "license": "MIT",
@@ -9,8 +9,8 @@
     "start": "electron .",
     "test": "node --check main.js && node --check preload.js && node --check renderer/app.js",
     "dist": "electron-builder --mac --x64 --arm64 --publish never",
-    "dist:win": "electron-builder --win",
-    "dist:linux": "electron-builder --linux"
+    "dist:win": "electron-builder --win --x64 --publish never",
+    "dist:linux": "electron-builder --linux --x64 --publish never"
   },
   "devDependencies": {
     "electron": "^33.0.0",
@@ -31,9 +31,21 @@
     },
     "win": {
       "target": [
-        "nsis",
-        "portable"
-      ]
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "artifactName": "Money-Tracker-${version}-windows-${arch}.${ext}"
     },
     "mac": {
       "target": [
@@ -46,14 +58,33 @@
         }
       ],
       "category": "public.app-category.finance",
-      "artifactName": "${productName}-${version}-${arch}.${ext}"
+      "artifactName": "Money-Tracker-${version}-mac-${arch}.${ext}"
     },
     "linux": {
       "target": [
-        "AppImage",
-        "deb"
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        }
       ],
-      "category": "Office"
+      "category": "Office",
+      "icon": "build/icon.png",
+      "maintainer": "Shamshad Shaik <shamshadshaik26@users.noreply.github.com>",
+      "artifactName": "Money-Tracker-${version}-linux-${arch}.${ext}"
+    },
+    "artifactName": "Money-Tracker-${version}-${arch}.${ext}",
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
     }
-  }
+  },
+  "homepage": "https://github.com/shamshadshaik26/money-tracker"
 }
